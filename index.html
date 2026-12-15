@@ -1740,6 +1740,8 @@
         let horizontalDistance = 0;
         // Extra vertical hold distance (px) so 01 · Swapping 2.0 stays settled briefly before horizontal panning begins
         const initialHoldPx = 220;
+        // Extra vertical hold distance (px) after reaching 04 · Battery & HV before unpinning to the next section
+        const endHoldPx = 220;
 
         // Calculate required vertical scroll travel so horizontal panning finishes smoothly before releasing to the next section
         function measureHorizontalShowcase() {
@@ -1760,9 +1762,10 @@
 
           const stickyTop = 70;
           const stageHeight = Math.max(460, window.innerHeight - stickyTop);
-          // Include initialHoldPx so the user gets a smooth pause on 01 · Swapping 2.0 before panning starts
-          const effectiveHold = horizontalDistance > 0 ? initialHoldPx : 0;
-          projectsSectionEl.style.height = `${stageHeight + effectiveHold + horizontalDistance}px`;
+          // Include initialHoldPx and endHoldPx so 01 · Swapping 2.0 and 04 · Battery & HV each have a brief settled pause
+          const effectiveStartHold = horizontalDistance > 0 ? initialHoldPx : 0;
+          const effectiveEndHold = horizontalDistance > 0 ? endHoldPx : 0;
+          projectsSectionEl.style.height = `${stageHeight + effectiveStartHold + horizontalDistance + effectiveEndHold}px`;
         }
 
         // Compute normalized scroll progress across the horizontal pan range and translate project cards smoothly
@@ -1782,6 +1785,7 @@
           // Delay horizontal panning until the user scrolls past initialHoldPx once the showcase pins
           const stickyTop = 70;
           const panStartScrollY = projectsSectionEl.offsetTop - stickyTop + initialHoldPx;
+          const panEndScrollY = panStartScrollY + horizontalDistance;
           const rawProgress = Math.min(1, Math.max(0, (scrollTop - panStartScrollY) / horizontalDistance));
 
           // Keep a short initial settle buffer once panning begins so top & bottom clearance stay balanced
@@ -1811,6 +1815,8 @@
               projectsProgressLabel.textContent = '01 · Swapping 2.0 · Keep scrolling to pan →';
             } else if (clampedProgress <= 0.01) {
               projectsProgressLabel.textContent = 'Scroll down to pan →';
+            } else if (clampedProgress >= 0.99 && scrollTop < panEndScrollY + endHoldPx) {
+              projectsProgressLabel.textContent = '04 · Battery & HV · Keep scrolling ↓';
             } else if (clampedProgress >= 0.99) {
               projectsProgressLabel.textContent = 'End of projects · Scroll to continue ↓';
             } else {
